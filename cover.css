@@ -3,7 +3,7 @@
   --cover-overlap: calc(var(--cover-runway) * .88);
 }
 
-.cover {
+.riverside-story {
   --cover-sky: #a2c9ed;
   --cover-frame-height: max(620px, 100svh);
   --cover-art-ratio: 1914 / 822;
@@ -17,7 +17,7 @@
   --cover-language-accent: #644819;
   --cover-language-fill: color-mix(in srgb, #f6e8cb 64%, var(--cover-sky));
   position: relative;
-  background: var(--bg);
+  isolation: isolate;
 }
 
 /* Keep the frame in view for the first part of the document scroll. */
@@ -27,7 +27,7 @@
   content: "";
 }
 
-html[data-theme="dark"] .cover {
+html[data-theme="dark"] .riverside-story {
   --cover-sky: #0b234a;
   --cover-image-tone: saturate(.86);
   --cover-ink: #dee9f4;
@@ -38,41 +38,39 @@ html[data-theme="dark"] .cover {
   --cover-language-fill: color-mix(in srgb, var(--cover-lit-ink) 13%, var(--cover-sky));
 }
 
-/* About enters over the part of the cover already faded to the page color. */
-.riverside-page {
-  --river-wash-art: url("assets/riverside-daylight.webp?v=2");
-  --river-wash-tint: #91b5cc;
-  --river-wash-opacity: .24;
-  position: relative;
-  z-index: 1;
-  margin-block-start: calc(-1 * var(--cover-overlap));
-}
-
-html[data-theme="dark"] .riverside-page {
-  --river-wash-art: url("assets/riverside-dusk.webp?v=2");
-  --river-wash-tint: #355d78;
-  --river-wash-opacity: .32;
-}
-
-.river-wash {
+/* The cover and the portfolio share one fixed composition throughout the scroll. */
+.riverside-backdrop {
   position: sticky;
   top: 0;
   z-index: -1;
-  height: 100svh;
-  margin-block-end: -100svh;
+  block-size: var(--cover-frame-height);
+  margin-block-end: calc(-1 * var(--cover-frame-height));
+  overflow: clip;
+  background: var(--cover-sky);
   pointer-events: none;
-  background: linear-gradient(
-    148deg, transparent 36%, color-mix(in srgb, var(--river-wash-tint) 16%, transparent)
-  );
 }
 
-.river-wash::before {
+.riverside-backdrop::after {
   position: absolute;
-  inset: 14% 0 0;
-  background: var(--river-wash-art) right bottom / auto 176% no-repeat;
-  opacity: var(--river-wash-opacity);
-  mask-image: radial-gradient(ellipse 82% 92% at 100% 90%, #000 5%, rgb(0 0 0 / .58) 40%, transparent 100%);
+  z-index: 3;
+  inset: 0;
+  background: linear-gradient(to right,
+    color-mix(in srgb, var(--bg) 97%, transparent) 22%,
+    color-mix(in srgb, var(--bg) 92%, transparent) 67%,
+    color-mix(in srgb, var(--bg) 74%, transparent)
+  );
+  mask-image: linear-gradient(to bottom,
+    transparent var(--reading-veil-start, 87%),
+    #000 var(--reading-veil-end, 100%)
+  );
+  opacity: var(--reading-veil-opacity, 0);
   content: "";
+}
+
+.riverside-page {
+  position: relative;
+  z-index: 1;
+  margin-block-start: calc(-1 * var(--cover-overlap));
 }
 
 .cover-frame {
@@ -83,7 +81,6 @@ html[data-theme="dark"] .riverside-page {
   align-items: center;
   min-height: var(--cover-frame-height);
   overflow: clip;
-  background: var(--cover-sky);
   color: var(--cover-ink);
 }
 
@@ -109,7 +106,7 @@ html[data-theme="dark"] .riverside-page {
   filter: var(--cover-image-tone);
 }
 
-.cover-frame::before {
+.riverside-backdrop::before {
   position: absolute;
   z-index: 0;
   inset: 0;
@@ -168,11 +165,11 @@ html[data-theme="dark"] .riverside-page {
   content: "";
 }
 
-.cover[data-lantern-ready] .cover-lamp::before {
+.riverside-story[data-lantern-ready] .cover-lamp::before {
   animation: cover-ignite-lamp 390ms ease-out both;
 }
 
-.cover[data-lantern-ready] .cover-beam::before {
+.riverside-story[data-lantern-ready] .cover-beam::before {
   animation: cover-ignite-beam 560ms var(--ease-out) 140ms both;
 }
 
@@ -184,20 +181,6 @@ html[data-theme="dark"] .riverside-page {
 @keyframes cover-ignite-beam {
   from { opacity: 0; transform: scaleX(.08); }
   to { opacity: 1; transform: scaleX(1); }
-}
-
-.cover-frame::after {
-  position: absolute;
-  z-index: 3;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    transparent var(--cover-mist-start, 89%),
-    var(--bg) var(--cover-mist-end, 99.4%),
-    var(--bg)
-  );
-  pointer-events: none;
-  content: "";
 }
 
 .cover-language,
@@ -312,16 +295,13 @@ html[data-theme="dark"] .riverside-page {
 
 @media (max-width: 760px) {
   #root { --cover-runway: clamp(220px, 46svh, 350px); }
-  .cover { --cover-frame-height: max(560px, 100svh); }
+  .riverside-story { --cover-frame-height: max(560px, 100svh); }
   .cover-frame { align-items: start; }
 
-  .riverside-page { --river-wash-opacity: .15; }
-  html[data-theme="dark"] .riverside-page { --river-wash-opacity: .22; }
-
-  .river-wash::before {
-    background-position: 70% bottom;
-    mask-image: radial-gradient(ellipse 100% 75% at 100% 92%, #000, transparent);
+  .riverside-backdrop::after {
+    background: color-mix(in srgb, var(--bg) 91%, transparent);
   }
+
   .cover-beam {
     height: clamp(142px, 48vw, 260px);
     filter: blur(8px);
@@ -340,23 +320,21 @@ html[data-theme="dark"] .riverside-page {
 }
 
 @media (max-width: 760px) and (max-aspect-ratio: 4/5) {
-  .cover {
+  .riverside-story {
     --cover-art-ratio: 941 / 1672;
     --cover-art-align: 64%;
     --cover-lamp-x: 80.65%;
     --cover-lamp-y: 53.55%;
   }
 
-  .riverside-page { --river-wash-art: url("assets/riverside-daylight-mobile.webp?v=2"); }
-  html[data-theme="dark"] .riverside-page { --river-wash-art: url("assets/riverside-dusk-mobile.webp?v=2"); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   #root { --cover-runway: 0px; }
   .cover-frame { position: relative; }
   .cover-link span { transition: none; }
-  .cover[data-lantern-ready] .cover-lamp::before,
-  .cover[data-lantern-ready] .cover-beam::before {
+  .riverside-story[data-lantern-ready] .cover-lamp::before,
+  .riverside-story[data-lantern-ready] .cover-beam::before {
     animation: none;
     opacity: 1;
   }

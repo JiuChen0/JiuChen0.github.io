@@ -417,16 +417,20 @@ const Rail = ({ active, language, onLanguageChange }) => {
 
 // ---------- sections ----------
 
-const Cover = ({ language, onLanguageChange, theme }) => {
+const RiversideStory = ({ language, onLanguageChange, theme, children }) => {
   const copy = COPY[language];
   const artwork = theme === "dark" ? "assets/riverside-dusk" : "assets/riverside-daylight";
   const [loadedArtwork, setLoadedArtwork] = useState(null);
+  const storyRef = useRef(null);
+  const backdropRef = useRef(null);
   const coverRef = useRef(null);
   const frameRef = useRef(null);
   const lampRef = useRef(null);
   const titleRef = useRef(null);
 
   useLayoutEffect(() => {
+    const story = storyRef.current;
+    const backdrop = backdropRef.current;
     const cover = coverRef.current;
     const frame = frameRef.current;
     const lamp = lampRef.current;
@@ -438,6 +442,7 @@ const Cover = ({ language, onLanguageChange, theme }) => {
     let lastTime = 0;
     let copyLift = 0;
     let lastVisual;
+    let lastReading;
 
     const easeBetween = (start, end, value) => {
       const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
@@ -450,55 +455,57 @@ const Cover = ({ language, onLanguageChange, theme }) => {
     };
 
     const paint = (scrollProgress) => {
-      const { x, y, titleX, titleY, width, centerY, coverHeight, mistEnd } = dimensions;
+      const { x, y, titleX, titleY, width, height, centerY, coverHeight, runway } = dimensions;
       // Keep the fade close to the actual edge even on a large wheel step.
       const visual = Math.max(progress, scrollProgress - .07);
       document.documentElement.style.setProperty("--cover-chrome-opacity",
         1 - easeBetween(0, 110, coverHeight - window.scrollY));
+      const readingDistance = motion.matches ? height : runway + height * .42;
+      const reading = Math.max(0, Math.min(1, window.scrollY / readingDistance));
+      if (reading !== lastReading) {
+        lastReading = reading;
+        const veil = easeBetween(.06, 1, reading);
+        story.style.setProperty("--reading-veil-opacity", easeBetween(.04, .60, reading));
+        story.style.setProperty("--reading-veil-start", `${87 - veil * 110}%`);
+        story.style.setProperty("--reading-veil-end", `${100 * (1 - veil)}%`);
+      }
       if (visual === lastVisual) return;
       lastVisual = visual;
       const sweep = easeBetween(0, .66, visual);
       const aimX = titleX + (width * .5 - titleX) * sweep;
       const aimY = titleY + (centerY - titleY) * sweep;
       const angle = Math.atan2(aimY - y, aimX - x);
-      const mist = easeBetween(.21, 1, visual);
       copyLift = 24 * easeBetween(.12, .85, visual);
 
-      frame.style.setProperty("--cover-progress", visual.toFixed(4));
-      frame.style.setProperty("--beam-angle", `${angle}rad`);
-      frame.style.setProperty("--beam-width", 1 - .42 * easeBetween(.2, .96, visual));
-      frame.style.setProperty("--beam-intensity", 1 - easeBetween(.31, 1, visual));
-      frame.style.setProperty("--lamp-intensity", 1 - easeBetween(.45, 1, visual));
-      frame.style.setProperty("--cover-highlight", `${55 + sweep * 120}%`);
-      frame.style.setProperty("--cover-copy-opacity", 1 - easeBetween(.19, .79, visual));
-      frame.style.setProperty("--cover-copy-lift", `${-copyLift}px`);
-      frame.style.setProperty("--cover-mist-start", `${89 - mist * 66}%`);
-      frame.style.setProperty("--cover-mist-end", `${99.4 + mist * (mistEnd - 99.4)}%`);
+      story.style.setProperty("--cover-progress", visual.toFixed(4));
+      story.style.setProperty("--beam-angle", `${angle}rad`);
+      story.style.setProperty("--beam-width", 1 - .42 * easeBetween(.2, .96, visual));
+      story.style.setProperty("--beam-intensity", 1 - easeBetween(.31, 1, visual));
+      story.style.setProperty("--lamp-intensity", 1 - easeBetween(.45, 1, visual));
+      story.style.setProperty("--cover-highlight", `${55 + sweep * 120}%`);
+      story.style.setProperty("--cover-copy-opacity", 1 - easeBetween(.19, .79, visual));
+      story.style.setProperty("--cover-copy-lift", `${-copyLift}px`);
     };
 
     const measure = () => {
       const rect = frame.getBoundingClientRect();
       const source = lamp.getBoundingClientRect();
       const heading = title.getBoundingClientRect();
-      const readingSurface = cover.nextElementSibling;
-      const overlap = parseFloat(getComputedStyle(readingSurface).marginBlockStart);
-      const padding = parseFloat(getComputedStyle(readingSurface.querySelector("main")).paddingBlockStart);
-      const bodyTop = rect.height + overlap + padding;
+      const scene = backdrop.getBoundingClientRect();
       dimensions = {
-        x: source.left + source.width / 2 - rect.left,
-        y: source.top + source.height / 2 - rect.top,
+        x: source.left + source.width / 2 - scene.left,
+        y: source.top + source.height / 2 - scene.top,
         titleX: heading.left + heading.width * .64 - rect.left,
         titleY: heading.top + heading.height * .56 - rect.top + copyLift,
         width: rect.width,
         height: rect.height,
         centerY: Math.min(rect.height, window.innerHeight) / 2,
         coverHeight: cover.offsetHeight,
-        mistEnd: Math.max(50, Math.min(84, 100 * bodyTop / rect.height - 2.5)),
         runway: Math.max(0, cover.offsetHeight - frame.offsetHeight),
       };
-      frame.style.setProperty("--beam-x", `${dimensions.x}px`);
-      frame.style.setProperty("--beam-y", `${dimensions.y}px`);
-      frame.style.setProperty("--beam-length", `${Math.max(dimensions.width * 1.22, dimensions.height * .8)}px`);
+      story.style.setProperty("--beam-x", `${dimensions.x}px`);
+      story.style.setProperty("--beam-y", `${dimensions.y}px`);
+      story.style.setProperty("--beam-length", `${Math.max(dimensions.width * 1.22, dimensions.height * .8)}px`);
       progress = targetProgress();
       lastVisual = undefined;
       paint(progress);
@@ -523,6 +530,7 @@ const Cover = ({ language, onLanguageChange, theme }) => {
     measure();
     const resize = new ResizeObserver(measure);
     resize.observe(frame);
+    resize.observe(backdrop);
     resize.observe(title);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", measure);
@@ -539,10 +547,10 @@ const Cover = ({ language, onLanguageChange, theme }) => {
   }, [language]);
 
   return (
-    <header className="cover" id="top" ref={coverRef}
+    <div className="riverside-story" ref={storyRef}
       data-lantern-ready={theme === "dark" && loadedArtwork === artwork ? "" : undefined}>
-      <div className="cover-frame" ref={frameRef}>
-        <div className="cover-landscape" aria-hidden="true">
+      <div className="riverside-backdrop" ref={backdropRef} aria-hidden="true">
+        <div className="cover-landscape">
           <picture key={artwork}>
             <source media="(max-width: 760px) and (max-aspect-ratio: 4/5)"
               srcSet={`${artwork}-mobile.webp?v=2`} width="941" height="1672" />
@@ -551,18 +559,23 @@ const Cover = ({ language, onLanguageChange, theme }) => {
           </picture>
           <div className="cover-lamp" ref={lampRef} />
         </div>
-        <div className="cover-beam" aria-hidden="true" />
-        <div className="cover-language">
-          <LanguageSwitch language={language} onChange={onLanguageChange} />
-        </div>
-        <div className="cover-copy">
-          <p className="cover-role">{copy.heroMeta}</p>
-          <h1 ref={titleRef}>Jiu Chen</h1>
-          <p className="cover-field">{copy.heroTitle}</p>
-          <a className="cover-link" href="#about">{copy.coverLink}<span aria-hidden="true">↓</span></a>
-        </div>
+        <div className="cover-beam" />
       </div>
-    </header>
+      <header className="cover" id="top" ref={coverRef}>
+        <div className="cover-frame" ref={frameRef}>
+          <div className="cover-language">
+            <LanguageSwitch language={language} onChange={onLanguageChange} />
+          </div>
+          <div className="cover-copy">
+            <p className="cover-role">{copy.heroMeta}</p>
+            <h1 ref={titleRef}>Jiu Chen</h1>
+            <p className="cover-field">{copy.heroTitle}</p>
+            <a className="cover-link" href="#about">{copy.coverLink}<span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+      </header>
+      <div className="riverside-page">{children}</div>
+    </div>
   );
 };
 
@@ -871,9 +884,7 @@ const App = () => {
           onToggle={() => changeTheme(theme === "dark" ? "light" : "dark")}
         />
       </div>
-      <Cover language={language} onLanguageChange={setLanguage} theme={theme} />
-      <div className="riverside-page">
-        <div className="river-wash" aria-hidden="true" />
+      <RiversideStory language={language} onLanguageChange={setLanguage} theme={theme}>
         <main className="page">
           <Rail active={active} language={language} onLanguageChange={setLanguage} />
           <div className="content">
@@ -892,7 +903,7 @@ const App = () => {
             </div>
           </div>
         </main>
-      </div>
+      </RiversideStory>
 
       {TP && (
         <TP title="Tweaks">
