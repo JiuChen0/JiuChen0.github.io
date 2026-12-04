@@ -95,16 +95,21 @@ html[data-theme="dark"] .riverside-story {
 }
 
 .cover-landscape picture,
-.cover-landscape img {
+.cover-landscape img,
+.cover-motion {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.cover-landscape img {
+.cover-landscape img,
+.cover-motion {
   filter: var(--cover-image-tone);
 }
+
+.cover-motion { visibility: hidden; }
+.cover-motion[data-ready] { visibility: visible; }
 
 .riverside-backdrop::before {
   position: absolute;
@@ -331,6 +336,7 @@ html[data-theme="dark"] .riverside-story {
 
 @media (prefers-reduced-motion: reduce) {
   #root { --cover-runway: 0px; }
+  .cover-motion { display: none; }
   .cover-frame { position: relative; }
   .cover-link span { transition: none; }
   .riverside-story[data-lantern-ready] .cover-lamp::before,

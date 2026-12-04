@@ -425,8 +425,14 @@ const RiversideStory = ({ language, onLanguageChange, theme, children }) => {
   const backdropRef = useRef(null);
   const coverRef = useRef(null);
   const frameRef = useRef(null);
+  const artworkRef = useRef(null);
+  const motionRef = useRef(null);
   const lampRef = useRef(null);
   const titleRef = useRef(null);
+
+  useLayoutEffect(() => {
+    return window.createRiversideMotion?.(motionRef.current, artworkRef.current, coverRef.current);
+  }, [artwork]);
 
   useLayoutEffect(() => {
     const story = storyRef.current;
@@ -554,9 +560,10 @@ const RiversideStory = ({ language, onLanguageChange, theme, children }) => {
           <picture key={artwork}>
             <source media="(max-width: 760px) and (max-aspect-ratio: 4/5)"
               srcSet={`${artwork}-mobile.webp?v=2`} width="941" height="1672" />
-            <img src={`${artwork}.webp?v=2`} alt="" width="1914" height="822" fetchPriority="high"
+            <img ref={artworkRef} src={`${artwork}.webp?v=2`} alt="" width="1914" height="822" fetchPriority="high"
               onLoad={() => setLoadedArtwork(artwork)} />
           </picture>
+          <canvas className="cover-motion" ref={motionRef} />
           <div className="cover-lamp" ref={lampRef} />
         </div>
         <div className="cover-beam" />
