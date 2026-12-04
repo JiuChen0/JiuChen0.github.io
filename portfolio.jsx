@@ -544,8 +544,9 @@ const Cover = ({ language, onLanguageChange, theme }) => {
       <div className="cover-frame" ref={frameRef}>
         <div className="cover-landscape" aria-hidden="true">
           <picture key={artwork}>
-            <source media="(width <= 760px)" srcSet={`${artwork}-mobile.webp`} />
-            <img src={`${artwork}.webp`} alt="" width="1672" height="941" fetchPriority="high"
+            <source media="(max-width: 760px) and (max-aspect-ratio: 4/5)"
+              srcSet={`${artwork}-mobile.webp?v=2`} width="941" height="1672" />
+            <img src={`${artwork}.webp?v=2`} alt="" width="1914" height="822" fetchPriority="high"
               onLoad={() => setLoadedArtwork(artwork)} />
           </picture>
           <div className="cover-lamp" ref={lampRef} />

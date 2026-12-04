@@ -5,6 +5,11 @@
 
 .cover {
   --cover-sky: #a2c9ed;
+  --cover-frame-height: max(620px, 100svh);
+  --cover-art-ratio: 1914 / 822;
+  --cover-art-align: 74%;
+  --cover-lamp-x: 79.6%;
+  --cover-lamp-y: 34.65%;
   --cover-image-tone: none;
   --cover-ink: #132e47;
   --cover-beam: 255 226 172;
@@ -35,7 +40,7 @@ html[data-theme="dark"] .cover {
 
 /* About enters over the part of the cover already faded to the page color. */
 .riverside-page {
-  --river-wash-art: url("assets/riverside-daylight.webp");
+  --river-wash-art: url("assets/riverside-daylight.webp?v=2");
   --river-wash-tint: #91b5cc;
   --river-wash-opacity: .24;
   position: relative;
@@ -44,7 +49,7 @@ html[data-theme="dark"] .cover {
 }
 
 html[data-theme="dark"] .riverside-page {
-  --river-wash-art: url("assets/riverside-dusk.webp");
+  --river-wash-art: url("assets/riverside-dusk.webp?v=2");
   --river-wash-tint: #355d78;
   --river-wash-opacity: .32;
 }
@@ -76,7 +81,7 @@ html[data-theme="dark"] .riverside-page {
   isolation: isolate;
   display: grid;
   align-items: center;
-  min-height: max(620px, 100svh);
+  min-height: var(--cover-frame-height);
   overflow: clip;
   background: var(--cover-sky);
   color: var(--cover-ink);
@@ -84,10 +89,11 @@ html[data-theme="dark"] .riverside-page {
 
 .cover-landscape {
   position: absolute;
-  right: 0;
   bottom: 0;
-  width: max(100%, calc(max(620px, 100svh) * 1672 / 941));
-  height: max(620px, 100svh);
+  left: var(--cover-art-align);
+  width: max(100%, calc(var(--cover-frame-height) * (var(--cover-art-ratio))));
+  aspect-ratio: var(--cover-art-ratio);
+  transform: translateX(calc(-1 * var(--cover-art-align)));
   pointer-events: none;
 }
 
@@ -101,7 +107,6 @@ html[data-theme="dark"] .riverside-page {
 
 .cover-landscape img {
   filter: var(--cover-image-tone);
-  mask-image: linear-gradient(to bottom, transparent, #000 36%);
 }
 
 .cover-frame::before {
@@ -117,8 +122,8 @@ html[data-theme="dark"] .riverside-page {
 .cover-lamp {
   --cover-lamp-size: clamp(4px, .42vw, 7px);
   position: absolute;
-  top: 27.2%;
-  left: 85.7%;
+  top: var(--cover-lamp-y);
+  left: var(--cover-lamp-x);
   width: var(--cover-lamp-size);
   height: var(--cover-lamp-size);
   transform: translate(-50%, -50%);
@@ -307,27 +312,11 @@ html[data-theme="dark"] .riverside-page {
 
 @media (max-width: 760px) {
   #root { --cover-runway: clamp(220px, 46svh, 350px); }
-  .cover-frame {
-    align-items: start;
-    min-height: max(560px, 100svh);
-  }
-  .cover-landscape {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 720 / 878;
-  }
-  .cover-landscape img { mask-image: linear-gradient(to bottom, transparent, #000 16%); }
-  .cover-lamp { left: 81.9%; }
+  .cover { --cover-frame-height: max(560px, 100svh); }
+  .cover-frame { align-items: start; }
 
-  .riverside-page {
-    --river-wash-art: url("assets/riverside-daylight-mobile.webp");
-    --river-wash-opacity: .15;
-  }
-
-  html[data-theme="dark"] .riverside-page {
-    --river-wash-art: url("assets/riverside-dusk-mobile.webp");
-    --river-wash-opacity: .22;
-  }
+  .riverside-page { --river-wash-opacity: .15; }
+  html[data-theme="dark"] .riverside-page { --river-wash-opacity: .22; }
 
   .river-wash::before {
     background-position: 70% bottom;
@@ -348,6 +337,18 @@ html[data-theme="dark"] .riverside-page {
   .cover-field { max-width: 15ch; }
   html[lang="zh-CN"] .cover-field { max-width: none; }
   .cover-link { margin-top: 16px; }
+}
+
+@media (max-width: 760px) and (max-aspect-ratio: 4/5) {
+  .cover {
+    --cover-art-ratio: 941 / 1672;
+    --cover-art-align: 64%;
+    --cover-lamp-x: 80.65%;
+    --cover-lamp-y: 53.55%;
+  }
+
+  .riverside-page { --river-wash-art: url("assets/riverside-daylight-mobile.webp?v=2"); }
+  html[data-theme="dark"] .riverside-page { --river-wash-art: url("assets/riverside-dusk-mobile.webp?v=2"); }
 }
 
 @media (prefers-reduced-motion: reduce) {
