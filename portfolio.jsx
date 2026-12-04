@@ -419,7 +419,7 @@ const Rail = ({ active, language, onLanguageChange }) => {
 
 const Cover = ({ language, onLanguageChange, theme }) => {
   const copy = COPY[language];
-  const artwork = theme === "dark" ? "assets/headland-dusk" : "assets/headland-daylight";
+  const artwork = theme === "dark" ? "assets/riverside-dusk" : "assets/riverside-daylight";
   const [loadedArtwork, setLoadedArtwork] = useState(null);
   const coverRef = useRef(null);
   const frameRef = useRef(null);
@@ -871,8 +871,8 @@ const App = () => {
         />
       </div>
       <Cover language={language} onLanguageChange={setLanguage} theme={theme} />
-      <div className="coastal-page">
-        <div className="coast-wash" aria-hidden="true" />
+      <div className="riverside-page">
+        <div className="river-wash" aria-hidden="true" />
         <main className="page">
           <Rail active={active} language={language} onLanguageChange={setLanguage} />
           <div className="content">

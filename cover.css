@@ -4,9 +4,9 @@
 }
 
 .cover {
-  --cover-sky: #cee2f2;
+  --cover-sky: #a2c9ed;
   --cover-image-tone: none;
-  --cover-ink: #19364d;
+  --cover-ink: #132e47;
   --cover-beam: 255 226 172;
   --cover-beam-strength: 0;
   --cover-language-accent: #644819;
@@ -23,8 +23,8 @@
 }
 
 html[data-theme="dark"] .cover {
-  --cover-sky: #0d1929;
-  --cover-image-tone: saturate(.83);
+  --cover-sky: #0b234a;
+  --cover-image-tone: saturate(.86);
   --cover-ink: #dee9f4;
   --cover-lit-ink: #fff6d7;
   --cover-beam: 255 201 130;
@@ -34,22 +34,22 @@ html[data-theme="dark"] .cover {
 }
 
 /* About enters over the part of the cover already faded to the page color. */
-.coastal-page {
-  --coast-wash-art: url("assets/headland-daylight.webp");
-  --coast-wash-tint: #91b5cc;
-  --coast-wash-opacity: .24;
+.riverside-page {
+  --river-wash-art: url("assets/riverside-daylight.webp");
+  --river-wash-tint: #91b5cc;
+  --river-wash-opacity: .24;
   position: relative;
   z-index: 1;
   margin-block-start: calc(-1 * var(--cover-overlap));
 }
 
-html[data-theme="dark"] .coastal-page {
-  --coast-wash-art: url("assets/headland-dusk.webp");
-  --coast-wash-tint: #355d78;
-  --coast-wash-opacity: .32;
+html[data-theme="dark"] .riverside-page {
+  --river-wash-art: url("assets/riverside-dusk.webp");
+  --river-wash-tint: #355d78;
+  --river-wash-opacity: .32;
 }
 
-.coast-wash {
+.river-wash {
   position: sticky;
   top: 0;
   z-index: -1;
@@ -57,15 +57,15 @@ html[data-theme="dark"] .coastal-page {
   margin-block-end: -100svh;
   pointer-events: none;
   background: linear-gradient(
-    148deg, transparent 36%, color-mix(in srgb, var(--coast-wash-tint) 16%, transparent)
+    148deg, transparent 36%, color-mix(in srgb, var(--river-wash-tint) 16%, transparent)
   );
 }
 
-.coast-wash::before {
+.river-wash::before {
   position: absolute;
   inset: 14% 0 0;
-  background: var(--coast-wash-art) right bottom / auto 176% no-repeat;
-  opacity: var(--coast-wash-opacity);
+  background: var(--river-wash-art) right bottom / auto 176% no-repeat;
+  opacity: var(--river-wash-opacity);
   mask-image: radial-gradient(ellipse 82% 92% at 100% 90%, #000 5%, rgb(0 0 0 / .58) 40%, transparent 100%);
   content: "";
 }
@@ -108,8 +108,8 @@ html[data-theme="dark"] .coastal-page {
   position: absolute;
   z-index: 0;
   inset: 0;
-  background: linear-gradient(100deg, var(--cover-sky), transparent 68%);
-  opacity: .16;
+  background: linear-gradient(100deg, var(--cover-sky), transparent 63%);
+  opacity: .24;
   pointer-events: none;
   content: "";
 }
@@ -117,8 +117,8 @@ html[data-theme="dark"] .coastal-page {
 .cover-lamp {
   --cover-lamp-size: clamp(4px, .42vw, 7px);
   position: absolute;
-  top: 19.9%;
-  left: 87.2%;
+  top: 27.2%;
+  left: 85.7%;
   width: var(--cover-lamp-size);
   height: var(--cover-lamp-size);
   transform: translate(-50%, -50%);
@@ -296,7 +296,7 @@ html[data-theme="dark"] .coastal-page {
 }
 
 @media (min-width: 761px) {
-  .cover-copy { --cover-copy-offset: clamp(44px, 6.4svh, 60px); }
+  .cover-copy { --cover-copy-offset: clamp(50px, 8svh, 76px); }
 }
 
 @media (min-width: 761px) and (max-height: 700px) {
@@ -314,22 +314,22 @@ html[data-theme="dark"] .coastal-page {
   .cover-landscape {
     width: 100%;
     height: auto;
-    aspect-ratio: 720 / 660;
+    aspect-ratio: 720 / 878;
   }
   .cover-landscape img { mask-image: linear-gradient(to bottom, transparent, #000 16%); }
-  .cover-lamp { left: 88.5%; }
+  .cover-lamp { left: 81.9%; }
 
-  .coastal-page {
-    --coast-wash-art: url("assets/headland-daylight-mobile.webp");
-    --coast-wash-opacity: .15;
+  .riverside-page {
+    --river-wash-art: url("assets/riverside-daylight-mobile.webp");
+    --river-wash-opacity: .15;
   }
 
-  html[data-theme="dark"] .coastal-page {
-    --coast-wash-art: url("assets/headland-dusk-mobile.webp");
-    --coast-wash-opacity: .22;
+  html[data-theme="dark"] .riverside-page {
+    --river-wash-art: url("assets/riverside-dusk-mobile.webp");
+    --river-wash-opacity: .22;
   }
 
-  .coast-wash::before {
+  .river-wash::before {
     background-position: 70% bottom;
     mask-image: radial-gradient(ellipse 100% 75% at 100% 92%, #000, transparent);
   }
