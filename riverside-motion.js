@@ -17,6 +17,7 @@ const riversideFragmentShader = `
   uniform sampler2D uArtwork;
   uniform float uTime;
   uniform bool uPortrait;
+  uniform bool uNight;
   varying vec2 vUv;
 
   float gust(float time, float interval) {
@@ -98,15 +99,72 @@ const riversideFragmentShader = `
       + turnLeaf(uv, vec2(0.929, 0.219), radius, time);
   }
 
-  float clearOfTree(vec2 uv) {
-    // Leave room for cloud drift on the sky side of the tree silhouette.
-    float treeEdge = uPortrait
-      ? 0.398 + 0.266 * smoothstep(0.171, 0.193, uv.y)
-        + 0.154 * smoothstep(0.228, 0.247, uv.y) + 0.075 * smoothstep(0.267, 0.284, uv.y)
-      : 0.708 + 0.064 * smoothstep(0.111, 0.141, uv.y) + 0.066 * smoothstep(0.187, 0.206, uv.y);
-    float treeBottom = uPortrait ? 0.349 : 0.302;
-    return 1.0 - smoothstep(treeEdge - 0.055, treeEdge - 0.018, uv.x)
-      * (1.0 - smoothstep(treeBottom, treeBottom + 0.055, uv.y));
+  // Extract the pale cloud pigment from small areas of open sky. The rest of the
+  // illustration, including daylight rays painted near the tree, stays in place.
+  vec3 cloudPigment(vec2 uv, vec2 center, vec2 radius) {
+    vec2 local = (uv - center) / radius;
+    float distanceSquared = dot(local, local);
+    if (distanceSquared >= 1.0) return vec3(0.0);
+
+    vec3 above = texture2D(uArtwork, vec2(uv.x, center.y - radius.y)).rgb;
+    vec3 below = texture2D(uArtwork, vec2(uv.x, center.y + radius.y)).rgb;
+    vec3 sky = mix(above, below, local.y * 0.5 + 0.5);
+    vec3 cloud = max(texture2D(uArtwork, uv).rgb - sky, vec3(0.0));
+    return cloud * (1.0 - smoothstep(0.48, 1.0, distanceSquared));
+  }
+
+  vec3 driftCloud(vec2 uv, vec2 center, vec2 radius, float distance) {
+    return cloudPigment(uv - vec2(distance, 0.0), center, radius) - cloudPigment(uv, center, radius);
+  }
+
+  vec3 cloudMotion(vec2 uv, float time) {
+    float drift = (sin(time * 0.115 + 0.24) - sin(0.24)) * smoothstep(0.0, 1.1, time);
+    if (uPortrait) {
+      if (uNight) {
+        return driftCloud(uv, vec2(0.80, 0.365), vec2(0.169, 0.044), drift * 0.031)
+          + driftCloud(uv, vec2(0.43, 0.449), vec2(0.208, 0.032), drift * 0.024);
+      }
+      return driftCloud(uv, vec2(0.20, 0.163), vec2(0.171, 0.054), drift * 0.025)
+        + driftCloud(uv, vec2(0.15, 0.264), vec2(0.133, 0.042), drift * 0.032)
+        + driftCloud(uv, vec2(0.36, 0.462), vec2(0.122, 0.022), drift * 0.022);
+    }
+    if (uNight) {
+      return driftCloud(uv, vec2(0.59, 0.212), vec2(0.119, 0.056), drift * 0.018)
+        + driftCloud(uv, vec2(0.28, 0.552), vec2(0.114, 0.026), drift * 0.011);
+    }
+    return driftCloud(uv, vec2(0.535, 0.222), vec2(0.046, 0.028), drift * 0.012)
+      + driftCloud(uv, vec2(0.329, 0.584), vec2(0.085, 0.030), drift * 0.013)
+      + driftCloud(uv, vec2(0.107, 0.554), vec2(0.084, 0.034), drift * 0.014);
+  }
+
+  vec3 passingCloudInSunlight(vec3 scene, vec2 uv, float time) {
+    vec2 sun = uPortrait ? vec2(1.01, 0.18) : vec2(0.92, 0.065);
+    vec2 cloud = uPortrait ? vec2(0.79, 0.321) : vec2(0.75, 0.224);
+    vec2 extent = uPortrait ? vec2(0.086, 0.021) : vec2(0.070, 0.023);
+    cloud.x += 0.072 * sin(time * 0.185 - 0.92);
+    float arrival = smoothstep(0.0, 1.5, time);
+
+    if (uv.y > cloud.y && uv.x > 0.37) {
+      // Find where this fixed ray passes through the cloud's altitude.
+      float atCloud = mix(sun.x, uv.x, (cloud.y - sun.y) / (uv.y - sun.y));
+      float covered = 1.0 - smoothstep(0.20, 1.0, abs(atCloud - cloud.x) / extent.x);
+      float behindCloud = smoothstep(0.006, 0.08, uv.y - cloud.y);
+      float nearGround = 1.0 - smoothstep(0.46, 0.62, uv.y);
+      float lightness = dot(scene, vec3(0.2126, 0.7152, 0.0722));
+      float illuminated = smoothstep(0.38, 0.88, lightness);
+      float shadow = 0.095 * covered * behindCloud * nearGround * illuminated * arrival
+        * smoothstep(0.37, 0.51, uv.x);
+      scene *= 1.0 - shadow;
+    }
+
+    vec2 local = (uv - cloud) / extent;
+    if (dot(local, local) < 1.0) {
+      vec2 source = uPortrait ? vec2(0.20, 0.163) : vec2(0.535, 0.222);
+      vec2 radius = uPortrait ? vec2(0.171, 0.054) : vec2(0.046, 0.028);
+      float clearOfTree = uPortrait ? 1.0 - smoothstep(0.91, 0.955, uv.x) : 1.0 - smoothstep(0.83, 0.865, uv.x);
+      scene += cloudPigment(source + local * radius, source, radius) * (arrival * 0.32 * clearOfTree);
+    }
+    return scene;
   }
 
   void main() {
@@ -126,19 +184,16 @@ const riversideFragmentShader = `
       offset.x = (nearWave + 0.48 * crossWave) * water * (0.0010 + depth * 0.0037);
       offset.y = sin(depth * 44.0 + uv.x * 21.0 - t * 1.04) * water * depth * 0.0025;
     } else {
-      float skyEdge = uPortrait ? 0.48 : mix(0.57, 0.21, smoothstep(0.39, 0.90, uv.x));
-      float sky = (1.0 - smoothstep(skyEdge - 0.10, skyEdge, uv.y)) * clearOfTree(uv);
-      if (sky > 0.0) {
-        float drift = sin(t * 0.14 + 0.5) - sin(0.5);
-        offset += sky * vec2(drift * (uPortrait ? 0.027 : 0.016), 0.004 * sin(t * 0.11));
-      }
       offset += leafMotion(uv, t);
     }
 
     float edge = smoothstep(0.0, 0.055, min(uv.x, 1.0 - uv.x));
     offset.x *= edge;
     offset.y *= smoothstep(0.0, 0.06, min(uv.y, 1.0 - uv.y));
-    gl_FragColor = texture2D(uArtwork, uv + offset * smoothstep(0.0, 1.1, t));
+    vec3 scene = texture2D(uArtwork, uv + offset * smoothstep(0.0, 1.1, t)).rgb;
+    scene += cloudMotion(uv, t);
+    if (!uNight) scene = passingCloudInSunlight(scene, uv, t);
+    gl_FragColor = vec4(scene, 1.0);
   }
 `;
 
@@ -259,6 +314,7 @@ function makeRiversideRenderer(canvas) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   const timeUniform = gl.getUniformLocation(program, 'uTime');
   const portraitUniform = gl.getUniformLocation(program, 'uPortrait');
+  const nightUniform = gl.getUniformLocation(program, 'uNight');
   gl.uniform1i(gl.getUniformLocation(program, 'uArtwork'), 0);
 
   return {
@@ -268,6 +324,7 @@ function makeRiversideRenderer(canvas) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, artwork);
       gl.uniform1i(portraitUniform, Number(canvas.height > canvas.width));
+      gl.uniform1i(nightUniform, Number(artwork.currentSrc.includes('riverside-dusk')));
     },
     draw(time) {
       gl.uniform1f(timeUniform, time);
