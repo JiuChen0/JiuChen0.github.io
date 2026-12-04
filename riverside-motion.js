@@ -19,18 +19,31 @@ const riversideFragmentShader = `
   uniform bool uPortrait;
   varying vec2 vUv;
 
+  float gust(float time, float interval) {
+    float passed = mod(time, interval);
+    float bend = smoothstep(0.10, 1.20, passed) * (1.0 - smoothstep(1.20, 2.95, passed));
+    float rebound = smoothstep(2.38, 2.98, passed) * (1.0 - smoothstep(2.98, 3.70, passed));
+    return bend - 0.10 * rebound;
+  }
+
   vec2 turnLeaf(vec2 uv, vec2 center, vec2 radius, float time) {
     vec2 local = (uv - center) / radius;
     float distanceSquared = dot(local, local);
     if (distanceSquared >= 1.0) return vec2(0.0);
 
-    // Each leaf tip flexes around the side attached to its twig.
+    // Nearby leaves catch the same passing breeze, with a slight delay and different stiffness.
     float phase = dot(center, vec2(89.0, 157.0));
-    float tilt = 0.20 * sin(time * (1.65 + 0.8 * fract(phase)) + phase)
-      + 0.075 * sin(time * 4.2 + phase * 1.7);
+    float stiffness = fract(phase);
+    float delay = (center.x - (uPortrait ? 0.42 : 0.72)) * (uPortrait ? 2.0 : 4.6)
+      + center.y * 0.85 + 0.10 * stiffness;
+    float windTime = time - delay + 0.25;
+    float pressure = 0.78 * gust(windTime, 7.6) + 0.32 * gust(windTime + 4.25, 11.4);
+    float tilt = pressure * (0.115 + 0.068 * stiffness + 0.013 * sin(windTime * 5.0 + phase));
+
     vec2 arm = local - vec2(0.73, 0.25);
-    float weight = 1.0 - smoothstep(0.30, 1.0, distanceSquared);
-    return vec2(-arm.y, arm.x) * radius * (weight * tilt);
+    vec2 turned = arm * cos(tilt) + vec2(-arm.y, arm.x) * sin(tilt);
+    float weight = 1.0 - smoothstep(0.46, 1.0, distanceSquared);
+    return (turned - arm) * radius * weight;
   }
 
   // Centers mark painted leaf tips in the two crops, shared by day and night.
