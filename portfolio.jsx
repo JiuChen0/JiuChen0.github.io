@@ -172,8 +172,8 @@ const EDUCATION = [
     whenZh: "2027 年春季",
     degree: "Ph.D. in Computer Software Engineering",
     degreeZh: "计算机软件工程博士",
-    where: "University of California, Merced · Sequoia Lab",
-    whereZh: "加州大学默塞德分校（UC Merced） · Sequoia Lab",
+    where: "University of California, Merced, CA, USA",
+    whereZh: "加州大学默塞德分校（美国加利福尼亚州）",
     watermark: { kind: "img", src: "assets/uc-merced-logo.png" },
   },
   {
